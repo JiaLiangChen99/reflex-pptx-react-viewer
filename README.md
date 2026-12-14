@@ -1,73 +1,43 @@
 # reflex-pptx-react-viewer
 
-基于 [`pptx-react-viewer`](https://www.npmjs.com/package/pptx-react-viewer) 封装的 **Reflex (`rx.NoSSRComponent`) 1:1 PowerPoint 预览与编辑组件**，支持纯前端解析渲染 `.pptx` / `.pptm` / `.ppsx` / `.potx` / `.ppt`，内置简体中文汉化、全屏幻灯片放映以及原生保存接管。
+面向 [Reflex](https://reflex.dev/) 的 PowerPoint（`.pptx` / `.pptm` / `.ppsx` / `.potx` / `.ppt`）纯前端预览、编辑、全屏放映与保存组件。
 
-## 核心特性
+## 组件来源
 
-- **1:1 对照原版参数**：完整映射 `PowerPointViewerProps`（`can_edit`、`read_only`、`show_toolbar`、`show_thumbnails`、`ribbon_display`、`initial_slide`、`theme`、`autosave`、`google_fonts` 等）与原生事件回调（`on_load`、`on_dirty_change`、`on_active_slide_change`、`on_mode_change`、`on_presentation_change` 等）。
-- **多种加载方式**：通过 `file_url` 支持 HTTP URL、`data:...;base64,` 以及 `blob:` 本地直开，避免大二进制文件阻塞 Reflex WebSocket `State`；同时支持原版菜单 **文件 → 打开 → 这台设备** 直接导入本地 PPT。
-- **原生保存接管**：通过 `pptx-react-viewer` 原生的 `DocumentStorage.save()` 机制接管工具栏“保存 / 另存为”按钮：
-  - 传入 `save_endpoint` 时自动 `POST` 二进制流到后端接口并回调 `on_save_success` / `on_save_error`；
-  - 传入 `on_save` 时将 `{ fileName, mimeType, reason, size, contentBase64 }` 回传给 Python `@rx.event`；
-  - 二者均不传时回落为原版默认的浏览器下载。
-- **全屏幻灯片放映**：支持 `viewer_mode="present"` 或工具栏“从头开始放映”，自动铺满整个视口并请求浏览器全屏，支持鼠标点击翻页/动画推进、演讲者视图、激光笔与画笔批注，`Esc` 退出并自动恢复布局。
-- **简体中文汉化（`zh-CN`）**：内置 `PptxI18nProvider` + `pptx-react-viewer/i18n/zh-CN` 词典，默认中文界面，可通过 `locale="en"` 切换英文。
-- **适配 Reflex 0.11.0 + Vite 8**：自动将 React Adapter 同步至 `.web/components/pptx_panel.jsx`，通过 `$/components/pptx_panel.jsx` 引入，避免 `$/public` 在 Vite dev 模式下的动态导入报错。
+本项目基于开源 React 组件 [`pptx-react-viewer`](https://www.npmjs.com/package/pptx-react-viewer)（来自 [`ooxml`](https://github.com/ChristopherVR/ooxml) 生态）进行 **1:1 Reflex `rx.NoSSRComponent` 封装**，在保留原版全部属性与事件语义的同时，通过轻量 React Adapter 桥接了 Reflex 的二进制加载、原生 `DocumentStorage` 保存、`setMode()` 放映控制以及简体中文国际化。
 
----
+## 特性
 
-## 目录结构
+- **1:1 对照原版参数与回调**：完整映射 `PowerPointViewerProps`（`can_edit`、`read_only`、`show_toolbar`、`show_thumbnails`、`ribbon_display`、`initial_slide`、`theme`、`autosave`、`google_fonts` 等）与原生 `rx.EventHandler` 回调。
+- **Reflex 友好的文件加载**：通过 `file_url` 支持 HTTP URL、`data:...;base64,` 与 `blob:` 本地直开，避免大二进制文件阻塞 Reflex WebSocket `State`；同时支持原版菜单 **文件 → 打开 → 这台设备** 直接导入本地 PPT。
+- **原生保存接管**：通过 `DocumentStorage.save()` 接管原版工具栏的“保存 / 另存为”按钮——传入 `save_endpoint` 自动 `POST` 二进制流到后端，传入 `on_save` 则回传 Base64 载荷给 Python 事件；均不传时保留原版浏览器下载。
+- **全屏幻灯片放映**：支持 `viewer_mode="present"` 或工具栏“从头开始放映”，自动铺满整个视口并请求浏览器全屏，支持鼠标点击翻页/动画推进、演讲者视图、激光笔与画笔批注，`Esc` 退出并自动恢复原布局。
+- **内置简体中文汉化（`zh-CN`）**：集成 `PptxI18nProvider` 与 `pptx-react-viewer/i18n/zh-CN` 词典，默认中文界面，也可通过 `locale="en"` 切换英文。
+- **适配 Reflex 0.11.0 + Vite 8**：自动将 React Adapter 同步至宿主项目的 `.web/components/pptx_panel.jsx` 并通过 `$/components/pptx_panel.jsx` 引入，避免 `$/public` 在 Vite dev 模式下的动态导入报错。
 
-```text
-reflex_pptx_react_viewer/
-├── assets/
-│   └── sample.pptx                     # 测试用示例 PPTX（可由 make_sample_pptx.py 生成）
-├── saved_pptx/                         # 示例后端 /api/save-pptx 存档目录
-├── reflex_pptx_react_viewer/
-│   ├── components/
-│   │   ├── __init__.py                 # 导出 pptx_viewer, PptxViewer
-│   │   ├── pptx_viewer.py              # Reflex NoSSRComponent 封装（Props & Events）
-│   │   └── pptx_panel.jsx              # React Adapter（加载、汉化、storage 保存、全屏放映）
-│   └── reflex_pptx_react_viewer.py     # 示例应用页面 + /api/save-pptx Starlette 路由
-├── make_sample_pptx.py                 # 生成测试用 assets/sample.pptx
-├── rxconfig.py
-└── pyproject.toml
+## 安装
+
+### 作为组件库安装（推荐）
+
+```bash
+pip install reflex-pptx-react-viewer
+# 或
+uv add reflex-pptx-react-viewer
 ```
 
----
-
-## 快速开始
-
-### 1. 安装依赖
+### 本地源码运行示例工程
 
 ```powershell
-# 使用 uv（推荐）
+git clone https://github.com/JiaLiangChen99/reflex-pptx-react-viewer.git
+cd reflex_pptx_react_viewer
 uv sync
-
-# 或使用 pip
-pip install -r requirements.txt
-```
-
-### 2. 生成示例 PPTX 并启动
-
-```powershell
 python make_sample_pptx.py
 reflex run
 ```
 
-生产模式单端口启动：
+> **国内网络镜像提示**：若初始化 `.web` 时 `bun add` 提示 `ooxml-core@^2.18.0 failed to resolve`，可将 `.web/bunfig.toml` 与 `.web/.npmrc` 中的 registry 改为 `https://registry.npmjs.org` 后重新执行 `reflex run`。
 
-```powershell
-reflex run --env prod --single-port
-```
-
-启动后访问 `http://localhost:3000/` 即可体验只读预览、编辑模式（原生保存回传 `/api/save-pptx`）与全屏放映。
-
-> **国内网络镜像提示**：若初始化 `.web` 时 `bun add` 提示 `ooxml-core@^2.18.0 failed to resolve`，通常是因为自动生成的 `.web/bunfig.toml` 使用了同步滞后的镜像源。将 `.web/bunfig.toml` 与 `.web/.npmrc` 中的 registry 改为 `https://registry.npmjs.org` 后重新执行 `reflex run` 即可。
-
----
-
-## 组件使用示例
+## 使用示例
 
 ```python
 import reflex as rx
@@ -83,12 +53,23 @@ class DocState(rx.State):
     viewer_mode: str = "preview"
 
     @rx.event
+    def set_edit_mode(self):
+        self.can_edit = True
+        self.read_only = False
+        self.show_toolbar = True
+        self.viewer_mode = "edit"
+
+    @rx.event
+    def start_presentation(self):
+        self.viewer_mode = "present"
+
+    @rx.event
     def handle_load(self, detail: dict):
         print("Loaded slides:", detail.get("slideCount"))
 
     @rx.event
     def handle_save_success(self, data: dict):
-        print("Saved:", data)
+        print("Saved to server:", data)
 
 
 def page() -> rx.Component:
@@ -111,9 +92,7 @@ def page() -> rx.Component:
     )
 ```
 
----
-
-## 组件 API 参考
+## API 参考
 
 ### Props
 
@@ -165,8 +144,7 @@ def page() -> rx.Component:
 | `on_save_success` | `data: dict` | `save_endpoint` 保存成功后的 JSON 响应 |
 | `on_save_error` | `message: str` | `save_endpoint` 保存失败错误信息 |
 
----
-
 ## 致谢
 
-前端渲染与编辑引擎由 [`pptx-react-viewer`](https://www.npmjs.com/package/pptx-react-viewer) 提供。
+- 感谢 [`pptx-react-viewer`](https://www.npmjs.com/package/pptx-react-viewer)（[`ChristopherVR/ooxml`](https://github.com/ChristopherVR/ooxml)）提供强大的纯前端 PowerPoint 解析、渲染、编辑、放映与多语言引擎。
+- 感谢 [Reflex](https://github.com/reflex-dev/reflex) 提供纯 Python 全栈 Web 框架与组件封装能力。
