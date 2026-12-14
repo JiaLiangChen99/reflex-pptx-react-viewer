@@ -1,0 +1,9 @@
+[project]
+name = "reflex-pptx-react-viewer"
+version = "0.1.0"
+description = "Reflex 1:1 wrapper for pptx-react-viewer: preview, edit, present, and save PPTX in pure frontend."
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "reflex==0.11.0",
+]

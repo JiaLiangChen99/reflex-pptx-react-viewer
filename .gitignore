@@ -1,0 +1,10 @@
+.web
+.venv/
+*.db
+.states
+*.py[cod]
+__pycache__/
+assets/external/
+saved_pptx/*.pptx
+reflex.log
+.DS_Store
