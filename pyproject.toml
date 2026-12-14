@@ -1,9 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
 [project]
 name = "reflex-pptx-react-viewer"
 version = "0.1.0"
 description = "Reflex 1:1 wrapper for pptx-react-viewer: preview, edit, present, and save PPTX in pure frontend."
 readme = "README.md"
-requires-python = ">=3.14"
+license = { text = "MIT" }
+requires-python = ">=3.10"
 dependencies = [
-    "reflex==0.11.0",
+    "reflex>=0.11.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/JiaLiangChen99/reflex-pptx-react-viewer"
+Repository = "https://github.com/JiaLiangChen99/reflex-pptx-react-viewer"
+Issues = "https://github.com/JiaLiangChen99/reflex-pptx-react-viewer/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["reflex_pptx_react_viewer"]

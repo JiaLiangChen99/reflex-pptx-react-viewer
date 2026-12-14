@@ -6,7 +6,9 @@ from typing import Any, Literal
 import reflex as rx
 
 _SRC_JSX = Path(__file__).resolve().parent / "pptx_panel.jsx"
-_WEB_DIR = Path(__file__).resolve().parent.parent.parent / ".web"
+_WEB_DIR = Path.cwd() / ".web"
+if not _WEB_DIR.exists():
+    _WEB_DIR = Path(__file__).resolve().parent.parent.parent / ".web"
 if _WEB_DIR.exists():
     _WEB_COMPONENTS_DIR = _WEB_DIR / "components"
     _WEB_COMPONENTS_DIR.mkdir(parents=True, exist_ok=True)
